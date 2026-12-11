@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">Jarvis</string>
+    <string name="jarvis_subtitle">Maxfiy AI Ovozli Boshqaruv</string>
+    <string name="wake_service_channel_name">Jarvis Fon Tinglash</string>
+    <string name="wake_service_channel_desc">Ilovadan tashqarida \"Jarvis\" so‘zini eshitish uchun faol mikrofon xizmati</string>
+    <string name="wake_notif_title_listening">Jarvis kutmoqda</string>
+    <string name="wake_notif_text_listening">Ilovadan tashqarida ham \"Jarvis\" deb ayting — kamera va shaxsiy fayllar yopiq</string>
+    <string name="wake_notif_title_command">Jarvis eshitmoqda…</string>
+    <string name="wake_notif_text_command">Buyrug‘ingizni ayting</string>
+    <string name="wake_notif_title_thinking">Jarvis o‘ylamoqda…</string>
+    <string name="wake_notif_action_stop">To‘xtatish</string>
+    <string name="wake_notif_action_listen">Buyruq berish</string>
+
+    <string name="nav_hud">Boshqaruv</string>
+    <string name="nav_actions">Imkoniyatlar</string>
+    <string name="nav_privacy">Maxfiylik</string>
+    <string name="nav_feed">Lenta</string>
+    <string name="nav_reels">Reels</string>
+    <string name="nav_create">Yaratish</string>
+    <string name="nav_dm">DM</string>
+    <string name="nav_profile">Profil</string>
+
+    <string name="privacy_badge_safe">Kamera va shaxsiy maʼlumotlar bloklangan</string>
+    <string name="background_wake_title">Fon rejimida \"Jarvis\" tinglash</string>
+    <string name="background_wake_desc">Ilovaga kirilmagan paytda ham \"Jarvis\" desangiz uyg‘onadi</string>
+    <string name="voice_reply_title">Ovozli javob (TTS)</string>
+    <string name="voice_reply_desc">Jarvis javoblarni ovoz chiqarib o‘qiydi</string>
+    <string name="input_placeholder">Jarvisga buyruq yozing…</string>
+    <string name="send_command">Yuborish</string>
+    <string name="clear_history">Tarixni tozalash</string>
+    <string name="mic_permission_needed">\"Jarvis\" uyg‘otish so‘zini eshitish uchun mikrofon ruxsati kerak</string>
+    <string name="grant_mic_permission">Mikrofonga ruxsat berish</string>
+    <string name="notif_permission_hint">Fon holati bildirishnomasi uchun ruxsat bering</string>
+    <string name="grant_notif_permission">Bildirishnoma ruxsati</string>
+</resources>

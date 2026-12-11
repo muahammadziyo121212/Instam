@@ -1,0 +1,231 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAccentStyle(style) {
+      return style in ['SUNSET', 'CYAN', 'VIOLET', 'EMERALD'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.username is string && data.username.size() >= 2 && data.username.size() <= 40 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.bio is string && data.bio.size() <= 220 &&
+             data.followersCount is int && data.followersCount >= 0 &&
+             data.followingCount is int && data.followingCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStory(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.hookText is string && data.hookText.size() >= 1 && data.hookText.size() <= 160 &&
+             (!('mediaUri' in data) || (data.mediaUri is string && data.mediaUri.size() <= 500)) &&
+             isValidAccentStyle(data.accentStyle) &&
+             data.viewsCount is int && data.viewsCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPost(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.kind in ['POST', 'REEL'] &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.caption is string && data.caption.size() <= 600 &&
+             data.hookText is string && data.hookText.size() <= 180 &&
+             data.audioLabel is string && data.audioLabel.size() <= 100 &&
+             (!('mediaUri' in data) || (data.mediaUri is string && data.mediaUri.size() <= 500)) &&
+             isValidAccentStyle(data.accentStyle) &&
+             data.likesCount is int && data.likesCount >= 0 &&
+             data.likedByOwner is bool &&
+             data.savedByOwner is bool &&
+             data.commentsCount is int && data.commentsCount >= 0 &&
+             data.viewsCount is int && data.viewsCount >= 0 &&
+             data.sharesCount is int && data.sharesCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidComment(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.postId is string && isValidId(data.postId) &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidDmThread(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.peerName is string && data.peerName.size() >= 1 && data.peerName.size() <= 60 &&
+             data.peerHandle is string && data.peerHandle.size() >= 1 && data.peerHandle.size() <= 40 &&
+             data.lastMessage is string && data.lastMessage.size() <= 300 &&
+             data.unreadCount is int && data.unreadCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDmMessage(data) {
+      return data.userId is string && data.userId.size() <= 128 &&
+             data.threadId is string && isValidId(data.threadId) &&
+             data.senderRole in ['ME', 'PEER', 'AI_DRAFT'] &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'username', 'displayName', 'bio', 'followersCount', 'followingCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'username', 'displayName', 'bio', 'followersCount', 'followingCount', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['username', 'displayName', 'bio', 'followersCount', 'followingCount', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /stories/{storyId} {
+        allow get: if isOwner(userId) && isValidId(storyId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(storyId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'authorName', 'hookText', 'accentStyle', 'viewsCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'authorName', 'hookText', 'mediaUri', 'accentStyle', 'viewsCount', 'createdAt', 'updatedAt']) &&
+                         isValidStory(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(storyId) &&
+                         isValidStory(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['viewsCount', 'hookText', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(storyId);
+      }
+
+      match /posts/{postId} {
+        allow get: if isOwner(userId) && isValidId(postId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(postId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'kind', 'authorName', 'caption', 'hookText', 'audioLabel',
+                           'accentStyle', 'likesCount', 'likedByOwner', 'savedByOwner',
+                           'commentsCount', 'viewsCount', 'sharesCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'kind', 'authorName', 'caption', 'hookText', 'audioLabel',
+                           'mediaUri', 'accentStyle', 'likesCount', 'likedByOwner', 'savedByOwner',
+                           'commentsCount', 'viewsCount', 'sharesCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPost(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(postId) &&
+                         isValidPost(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().kind == existing().kind &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'caption', 'hookText', 'likesCount', 'likedByOwner',
+                           'savedByOwner', 'commentsCount', 'viewsCount', 'sharesCount', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(postId);
+
+        match /comments/{commentId} {
+          allow get: if isOwner(userId) && isValidId(commentId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(commentId) &&
+                           incoming().userId == request.auth.uid &&
+                           incoming().postId == postId &&
+                           incoming().keys().hasAll(['userId', 'postId', 'authorName', 'body', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'postId', 'authorName', 'body', 'createdAt']) &&
+                           isValidComment(incoming()) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/posts/$(postId));
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(commentId);
+        }
+      }
+
+      match /dmThreads/{threadId} {
+        allow get: if isOwner(userId) && isValidId(threadId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(threadId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'peerName', 'peerHandle', 'lastMessage', 'unreadCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'peerName', 'peerHandle', 'lastMessage', 'unreadCount', 'createdAt', 'updatedAt']) &&
+                         isValidDmThread(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(threadId) &&
+                         isValidDmThread(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'unreadCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(threadId);
+
+        match /messages/{messageId} {
+          allow get: if isOwner(userId) && isValidId(messageId);
+          allow list: if isOwner(userId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(messageId) &&
+                           incoming().userId == request.auth.uid &&
+                           incoming().threadId == threadId &&
+                           incoming().keys().hasAll(['userId', 'threadId', 'senderRole', 'body', 'createdAt']) &&
+                           incoming().keys().hasOnly(['userId', 'threadId', 'senderRole', 'body', 'createdAt']) &&
+                           isValidDmMessage(incoming()) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/dmThreads/$(threadId));
+
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(messageId);
+        }
+      }
+    }
+  }
+}

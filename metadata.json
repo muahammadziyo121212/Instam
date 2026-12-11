@@ -1,0 +1,6 @@
+{
+  "name": "Jarvis",
+  "description": "Hands-free AI voice assistant with background 'Jarvis' wake-word detection for phone control, built with strict privacy—no camera access and no personal data collection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

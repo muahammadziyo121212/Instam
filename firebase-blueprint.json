@@ -1,0 +1,131 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Creator profile owned by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "username": { "type": "string", "description": "Creator handle" },
+        "displayName": { "type": "string", "description": "Public display name" },
+        "bio": { "type": "string", "description": "Profile biography" },
+        "followersCount": { "type": "integer", "description": "Follower count" },
+        "followingCount": { "type": "integer", "description": "Following count" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "username", "displayName", "bio", "followersCount", "followingCount", "createdAt", "updatedAt"]
+    },
+    "CreatorStory": {
+      "title": "CreatorStory",
+      "description": "Instagram-style story card created by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "hookText": { "type": "string" },
+        "mediaUri": { "type": "string" },
+        "accentStyle": { "type": "string", "enum": ["SUNSET", "CYAN", "VIOLET", "EMERALD"] },
+        "viewsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "hookText", "accentStyle", "viewsCount", "createdAt", "updatedAt"]
+    },
+    "CreatorPost": {
+      "title": "CreatorPost",
+      "description": "Feed post or vertical Reel authored by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "kind": { "type": "string", "enum": ["POST", "REEL"] },
+        "authorName": { "type": "string" },
+        "caption": { "type": "string" },
+        "hookText": { "type": "string" },
+        "audioLabel": { "type": "string" },
+        "mediaUri": { "type": "string" },
+        "accentStyle": { "type": "string", "enum": ["SUNSET", "CYAN", "VIOLET", "EMERALD"] },
+        "likesCount": { "type": "integer" },
+        "likedByOwner": { "type": "boolean" },
+        "savedByOwner": { "type": "boolean" },
+        "commentsCount": { "type": "integer" },
+        "viewsCount": { "type": "integer" },
+        "sharesCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "kind", "authorName", "caption", "hookText", "audioLabel",
+        "accentStyle", "likesCount", "likedByOwner", "savedByOwner",
+        "commentsCount", "viewsCount", "sharesCount", "createdAt", "updatedAt"
+      ]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Comment on a creator post or reel.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "postId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "body": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "postId", "authorName", "body", "createdAt"]
+    },
+    "DmThread": {
+      "title": "DmThread",
+      "description": "Direct Message conversation thread.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "peerName": { "type": "string" },
+        "peerHandle": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "unreadCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "peerName", "peerHandle", "lastMessage", "unreadCount", "createdAt", "updatedAt"]
+    },
+    "DmMessage": {
+      "title": "DmMessage",
+      "description": "Individual DM chat message.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "threadId": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["ME", "PEER", "AI_DRAFT"] },
+        "body": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "threadId", "senderRole", "body", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only creator profile document."
+    },
+    "/users/{userId}/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/CreatorStory" },
+      "description": "Owner-scoped stories."
+    },
+    "/users/{userId}/posts/{postId}": {
+      "schema": { "$ref": "#/entities/CreatorPost" },
+      "description": "Owner-scoped feed posts and reels."
+    },
+    "/users/{userId}/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/PostComment" },
+      "description": "Comments belonging to a specific post or reel."
+    },
+    "/users/{userId}/dmThreads/{threadId}": {
+      "schema": { "$ref": "#/entities/DmThread" },
+      "description": "Direct message conversation threads."
+    },
+    "/users/{userId}/dmThreads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/DmMessage" },
+      "description": "Messages inside a direct message thread."
+    }
+  }
+}
